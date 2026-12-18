@@ -1,0 +1,28 @@
+[
+  {
+    "file": "stream_ambience.wav",
+    "start": 0,
+    "loop": true,
+    "gain_db": -18,
+    "pan": -0.6,
+    "fade": 1.0,
+    "lowpass_hz": 4000
+  },
+  {
+    "file": "wood_thrush.wav",
+    "start": 2.0,
+    "duration": 6.0,
+    "gain_db": -12,
+    "pan": -0.4,
+    "fade": 0.4
+  },
+  {
+    "file": "distant_cuckoo.wav",
+    "start": 10.5,
+    "duration": 4.0,
+    "gain_db": -16,
+    "pan": 0.8,
+    "fade": 0.5,
+    "lowpass_hz": 2500
+  }
+]

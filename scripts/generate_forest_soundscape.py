@@ -272,6 +272,69 @@ wood_pigeon(17.5, pan=0.2, gain=0.2, fc=1300)
 woodpecker(14.6, pan=0.7, gain=0.45)
 woodpecker(27.9, pan=-0.5, gain=0.32)
 
+# ------------------------------------------------- field recordings (optional)
+def load_field_recordings(mix):
+    """Mix real recordings listed in <FIELD_DIR>/manifest.json, if present.
+
+    Each manifest entry is an object with:
+      file        WAV/FLAC/OGG file name inside FIELD_DIR (required)
+      start       when it begins in the clip, seconds (default 0)
+      duration    seconds of the source to use (default: whole file)
+      loop        true to repeat the segment until the end of the clip
+      gain_db     level relative to the peak, dBFS (default -12)
+      pan         -1 (left) .. 1 (right) (default 0)
+      fade        fade in/out length, seconds (default 0.3)
+      lowpass_hz  optional low-pass, to push a sound into the distance
+    Returns the number of recordings mixed.
+    """
+    import json
+    import os
+
+    field_dir = Path(os.environ.get("FIELD_RECORDINGS_DIR", FIELD_DIR))
+    manifest = field_dir / "manifest.json"
+    if not manifest.exists():
+        return 0
+
+    import soundfile as sf
+    from math import gcd
+
+    entries = json.loads(manifest.read_text())
+    count = 0
+    for e in entries:
+        data, sr = sf.read(str(field_dir / e["file"]), dtype="float64",
+                           always_2d=True)
+        mono = data.mean(axis=1)
+        if sr != SR:
+            g = gcd(SR, sr)
+            mono = signal.resample_poly(mono, SR // g, sr // g)
+
+        if e.get("duration"):
+            mono = mono[:int(e["duration"] * SR)]
+        peak = np.max(np.abs(mono)) or 1.0
+        mono = mono / peak * 10 ** (e.get("gain_db", -12) / 20)
+
+        # Fade in and out so clip edges don't click.
+        fade = int(min(e.get("fade", 0.3), len(mono) / SR / 2) * SR)
+        if fade > 1:
+            ramp = np.linspace(0, 1, fade)
+            mono[:fade] *= ramp
+            mono[-fade:] *= ramp[::-1]
+
+        start = e.get("start", 0.0)
+        if e.get("loop"):
+            reps = int((DUR - start) * SR / len(mono)) + 1
+            mono = np.tile(mono, reps)[:int((DUR - start) * SR)]
+
+        mix.add(mono, start, pan=e.get("pan", 0.0),
+                fc=e.get("lowpass_hz"))
+        count += 1
+    print(f"mixed {count} field recording(s) from {field_dir}")
+    return count
+
+
+FIELD_DIR = Path("field_recordings")
+load_field_recordings(mix)
+
 # ------------------------------------------------------------- reverb
 ir_len = int(2.4 * SR)
 ir_t = np.arange(ir_len) / SR

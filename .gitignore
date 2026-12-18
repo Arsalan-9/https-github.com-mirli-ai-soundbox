@@ -1,0 +1,5 @@
+# Audio assets: keep large recordings and renders out of Git
+field_recordings/*.wav
+field_recordings/*.flac
+field_recordings/*.ogg
+audio/*.wav
